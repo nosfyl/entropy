@@ -110,7 +110,7 @@ async function count(e, a, b) { if (!e) return; if (calm || st.fast || a === b) 
 function draw() {
   if (!st.S) return;
   const g = game(), r = run();
-  $('#modes').replaceChildren(...[['daily', ['Daily', h('span', { class: 'dn' }, ' ' + st.S.day)]], ['free', 'Free']].map(([m, t]) => h('button', { class: st.mode === m && !st.board ? 'on' : '', onclick: () => { if (st.busy) return; st.board = false; st.mode = m; mem.set('mode', m); draw(); } }, t)), h('button', { class: st.board ? 'on' : '', onclick: () => { if (st.busy) return; st.board = true; st.day = null; draw(); refresh(); } }, 'Board'));
+  $('#modes').replaceChildren(...[['daily', ['Daily', h('span', { class: 'dn' }, ' ' + st.S.day)]], ['free', 'Free']].map(([m, t]) => h('button', { class: st.mode === m && !st.board ? 'on' : '', onclick: () => { if (st.busy) return; st.board = false; st.mode = m; mem.set('mode', m); draw(); } }, t)), h('button', { class: st.board === true ? 'on' : '', onclick: () => { if (st.busy) return; st.board = true; st.day = null; draw(); refresh(); } }, 'Board'), h('button', { class: st.board === 'pals' ? 'on' : '', onclick: () => { if (st.busy) return; st.board = 'pals'; st.day = null; draw(); refresh(); } }, 'Pals'));
   setHeat(g && !st.board ? g.heat : 0);
   const main = $('#main'), top = main.scrollTop;
   const stale = r && st.mode === 'daily' && r.day !== st.S.day && g.phase === 'over';
@@ -149,13 +149,31 @@ function boards() {
   const s = st.S, days = s.boards.map(b => b.day), all = [...new Set([s.day, ...days])].sort((a, b) => b - a), d = st.day ?? s.day, i = all.indexOf(d), b = boardOf(d);
   const to = k => () => { st.day = all[k]; draw(); };
   const table = (rows, best) => rows.length ? h('table', { class: 'logt bt' }, rows.map((r, n) => h('tr', { class: r.who === s.ship ? 'me' : '' }, h('td', null, n + 1), h('td', null, r.who), h('td', null, best ? 'Daily ' + r.day : r.end === 'won' ? 'stable' : (r.end === 'heat' ? 'heat death' : 'out') + ', cycle ' + r.cycle), h('td', null, num(r.score))))) : h('p', { class: 'k' }, 'No scores yet');
+  // the Pals tab is the same board, with only them and us on it
+  const only = st.board === 'pals', ours = new Set([s.ship, ...(s.pals || [])]), pick = rows => only ? rows.filter(r => ours.has(r.who)) : rows;
+  if (only && !s.pals) return h('div', { class: 'fin' }, h('h1', null, 'Pals'), h('p', null, 'Install %pals from ~paldev and add your friends there. Their scores show up here.'));
+  const known = new Set([...s.boards.flatMap(b => b.rows), ...s.best].map(r => r.who)), off = only ? s.pals.filter(p => p !== s.ship && !known.has(p)) : [], sent = invited();
   return h('div', { class: 'boards' },
-    h('section', null, h('div', { class: 'bh' }, h('button', { class: 'ib', title: 'Earlier', disabled: i >= all.length - 1, onclick: to(i + 1) }, '‹'), h('h2', null, 'Daily ' + d), h('button', { class: 'ib', title: 'Later', disabled: i <= 0, onclick: to(i - 1) }, '›'), h('span', { class: 'grow' }), h('span', { class: 'k' }, d === s.day ? left() + ' left' : b ? b.total + ' played' : '')), table(b ? b.rows : [])),
-    h('section', null, h('div', { class: 'bh' }, h('h2', null, 'Best ever')), table(s.best, true)),
-    s.ranked ? h('div', { class: 'opt' }, h('button', { class: 'k', onclick: async e => { e.currentTarget.disabled = true; try { st.S = await api('show', { on: s.show !== 'on' }); } catch { } draw(); setTimeout(refresh, 1500); } }, (s.show === 'on' ? '▣' : '□') + ' Show ' + s.ship + ' on the board')) : null);
+    h('section', null, h('div', { class: 'bh' }, h('button', { class: 'ib', title: 'Earlier', disabled: i >= all.length - 1, onclick: to(i + 1) }, '‹'), h('h2', null, 'Daily ' + d), h('button', { class: 'ib', title: 'Later', disabled: i <= 0, onclick: to(i - 1) }, '›'), h('span', { class: 'grow' }), h('span', { class: 'k' }, d === s.day ? left() + ' left' : b && !only ? b.total + ' played' : '')), table(pick(b ? b.rows : []))),
+    h('section', null, h('div', { class: 'bh' }, h('h2', null, 'Best ever')), table(pick(s.best), true)),
+    only ? h('section', { class: 'wide' }, h('div', { class: 'bh' }, h('h2', null, 'Not on the board')), !s.pals.length ? h('p', { class: 'k' }, 'No pals yet. Add some in %pals') : !off.length ? h('p', { class: 'k' }, 'All your pals are on it') :
+      h('div', { class: 'offs' }, off.map(p => h('div', { class: 'off' }, h('span', { title: p }, p), sent[p] ? h('span', { class: 'k' }, 'Invited ' + new Date(sent[p]).toLocaleDateString([], { month: 'short', day: 'numeric' })) : null, h('button', { class: 'btn', onclick: () => askInvite(p) }, sent[p] ? 'Again' : 'Invite'))))) : null,
+    s.ranked && !only ? h('div', { class: 'opt' }, h('button', { class: 'k', onclick: async e => { e.currentTarget.disabled = true; try { st.S = await api('show', { on: s.show !== 'on' }); } catch { } draw(); setTimeout(refresh, 1500); } }, (s.show === 'on' ? '▣' : '□') + ' Show ' + s.ship + ' on the board')) : null);
+}
+/* an invitation is an ordinary Tlon message from us, read and sent by hand */
+const invited = () => { try { return JSON.parse(mem.get('invited')) || {}; } catch { return {}; } };
+function askInvite(p) {
+  const t = h('textarea', { rows: 6, maxlength: 1000, 'aria-label': 'Message' }), note = h('p', { class: 'k', style: 'margin:8px 0 0' }), go = h('button', { class: 'btn pri' }, 'Send');
+  t.value = 'Come play Entropy with me, a slot-machine roguelike on Urbit. Everyone gets the same machine each day, and there’s a leaderboard.\n\nTo install it, search for ~nosfyl in Landscape and pick Entropy.';
+  go.onclick = async () => {
+    const text = t.value.trim(); if (!text) return; go.disabled = true; note.textContent = '';
+    try { await CHAT.dm(p, text); } catch (e) { note.textContent = e.message === 'refused' ? 'Tlon didn’t take that' : 'No answer from Tlon. Check there before sending again'; go.disabled = false; return; }
+    mem.set('invited', JSON.stringify({ ...invited(), [p]: Date.now() })); closePop(); draw();
+  };
+  openPop(h('div', { class: 'sheet mid', style: 'max-width:440px' }, h('h2', { style: 'overflow-wrap:anywhere' }, 'Tlon message to ' + p), t, h('div', { class: 'row', style: 'margin-top:10px' }, h('button', { class: 'btn', onclick: closePop }, 'Cancel'), go), note)); t.focus();
 }
 /* the board moves while you look at it */
-async function refresh() { if (st.busy || document.hidden || !st.S || !$('#pop').hidden) return; const g = game(); if (!st.board && g && g.phase !== 'over') return; try { const s = await api('state'); if (st.busy) return; const was = JSON.stringify([st.S.boards, st.S.best, st.S.sent, st.S.ready, st.S.day, st.S.show]); st.S = s; st.at = Date.now(); if (was !== JSON.stringify([s.boards, s.best, s.sent, s.ready, s.day, s.show])) draw(); } catch { } }
+async function refresh() { if (st.busy || document.hidden || !st.S || !$('#pop').hidden) return; const g = game(); if (!st.board && g && g.phase !== 'over') return; try { const s = await api('state'); if (st.busy) return; const was = JSON.stringify([st.S.boards, st.S.best, st.S.sent, st.S.ready, st.S.day, st.S.show, st.S.pals]); st.S = s; st.at = Date.now(); if (was !== JSON.stringify([s.boards, s.best, s.sent, s.ready, s.day, s.show, s.pals])) draw(); } catch { } }
 setInterval(refresh, 15000);
 function over(g, r) {
   const won = g.end === 'won', d = st.mode === 'daily', b = best(p => d ? p.day != null : p.day == null);
@@ -218,7 +236,7 @@ addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'Escape') return $('#pop').hidden ? CHAT.esc() : closePop();
   if (e.target.closest && e.target.closest('#chat')) return; // typing, not playing
-  if (!$('#pop').hidden || e.repeat) return;
+  if (!$('#pop').hidden || e.repeat) return; // a sheet is open: keys are its own
   const g = game(); if (st.busy) { if (e.key === ' ') { e.preventDefault(); st.fast = true; } return; }
   if (st.board || !g || g.phase === 'over') return;
   const n = +e.key - 1;

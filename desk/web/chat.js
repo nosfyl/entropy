@@ -133,6 +133,11 @@ const CHAT = (() => {
   btn.onclick = () => toggle(!open);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && state === 'in') fetchSoon(); });
   return {
+    dm(to, s) {
+      const ms = Date.now(), ud = String(170141184475152167957503069145530368000n + BigInt(ms) * 18446744073709551616n / 1000n).replace(/\B(?=(\d{3})+$)/g, '.');
+      const content = [...write(s), { block: { cite: { desk: { flag: '~nosfyl/entropy', where: '/' } } } }];
+      return poke('chat', 'chat-dm-action-2', { ship: to, diff: { id: `${me()}/${ud}`, delta: { add: { time: null, essay: { content, author: me(), sent: ms, kind: '/chat', meta: null, blob: null } } } } });
+    },
     async start() {
       if (mem.get('chat-open') && innerWidth > 1180) { open = true; box.hidden = false; btn.classList.add('on'); show(); }
       try { state = await get() ? 'in' : 'out'; } catch { state = 'out'; }

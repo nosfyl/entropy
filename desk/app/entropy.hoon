@@ -400,6 +400,13 @@
   :_  `body
   [200 ~[['content-type' type] ['cache-control' ?:(?=(%woff2 ext) 'max-age=604800' 'no-cache')]]]
 ::
+::  +pals: the ships we've added in %pals; ~ if it isn't here
+++  pals
+  ^-  (unit (set ship))
+  =/  bas=path  /(scot %p our.bowl)/pals/(scot %da now.bowl)
+  ?.  .^(? %gu (snoc bas %$))  ~
+  =/  r  (mule |.(.^((set ship) %gx (weld bas /targets/noun))))
+  ?:(?=(%| -.r) ~ `p.r)
 ++  state-json
   ^-  json
   =,  enjs:format
@@ -409,6 +416,8 @@
       ['left' (numb (div (sub ~d1 (mod (sub now.bowl ~2026.1.1) ~d1)) ~s1))]
       ['daily' ?~(daily ~ (run-json u.daily))]
       ['host' s+(scot %p host)]
+      =/  ps  pals
+      ['pals' ?~(ps ~ [%a (turn (sort ~(tap in u.ps) aor) |=(p=@p s+(scot %p p)))])]
       ['show' s+show]
       ['ranked' b+|(=(our.bowl host) (lte (met 3 our.bowl) 4))]
       ::  why: is there a daily to begin, and if not, what's in the way?
