@@ -400,12 +400,15 @@
   :_  `body
   [200 ~[['content-type' type] ['cache-control' ?:(?=(%woff2 ext) 'max-age=604800' 'no-cache')]]]
 ::
-::  +pals: the ships we've added in %pals; ~ if it isn't here
+::  +pals: out, the ships we've added in %pals; in, the ones who added us. ~ if it isn't here
 ++  pals
-  ^-  (unit (set ship))
+  ^-  (unit [out=(set ship) in=(set ship)])
   =/  bas=path  /(scot %p our.bowl)/pals/(scot %da now.bowl)
   ?.  .^(? %gu (snoc bas %$))  ~
-  =/  r  (mule |.(.^((set ship) %gx (weld bas /targets/noun))))
+  =/  r
+    %-  mule  |.
+    :-  .^((set ship) %gx (weld bas /targets/noun))
+    .^((set ship) %gx (weld bas /leeches/noun))
   ?:(?=(%| -.r) ~ `p.r)
 ++  state-json
   ^-  json
@@ -417,7 +420,13 @@
       ['daily' ?~(daily ~ (run-json u.daily))]
       ['host' s+(scot %p host)]
       =/  ps  pals
-      ['pals' ?~(ps ~ [%a (turn (sort ~(tap in u.ps) aor) |=(p=@p s+(scot %p p)))])]
+      :-  'pals'
+      ?~  ps  ~
+      %-  pairs
+      %+  turn  ~(tap in (~(uni in out.u.ps) in.u.ps))
+      |=  p=@p
+      :-  (scot %p p)
+      s+?.((~(has in out.u.ps) p) 'leech' ?:((~(has in in.u.ps) p) 'mutual' 'requested'))
       ['show' s+show]
       ['ranked' b+|(=(our.bowl host) (lte (met 3 our.bowl) 4))]
       ::  why: is there a daily to begin, and if not, what's in the way?

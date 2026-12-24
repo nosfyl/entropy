@@ -10,7 +10,7 @@ const pic = (s, at) => h('span', { ...at, style: 'display:contents', html: glyph
 const num = n => String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const wait = ms => new Promise(r => setTimeout(r, ms)), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mem = { get: k => { try { return localStorage.getItem('entropy-' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('entropy-' + k, v); } catch { } } };
-const st = { mode: mem.get('mode') === 'free' ? 'free' : 'daily', board: false, day: null, busy: false, fast: false, S: null, shown: null };
+const st = { mode: mem.get('mode') === 'free' ? 'free' : 'daily', board: false, day: null, q: '', kind: mem.get('kind') || '', busy: false, fast: false, S: null, shown: null };
 
 async function api(path, body) {
   const r = await fetch('/apps/entropy/api/' + path, body ? { method: 'POST', body: JSON.stringify(body) } : {});
@@ -112,13 +112,14 @@ function draw() {
   const g = game(), r = run();
   $('#modes').replaceChildren(...[['daily', ['Daily', h('span', { class: 'dn' }, ' ' + st.S.day)]], ['free', 'Free']].map(([m, t]) => h('button', { class: st.mode === m && !st.board ? 'on' : '', onclick: () => { if (st.busy) return; st.board = false; st.mode = m; mem.set('mode', m); draw(); } }, t)), h('button', { class: st.board === true ? 'on' : '', onclick: () => { if (st.busy) return; st.board = true; st.day = null; draw(); refresh(); } }, 'Board'), h('button', { class: st.board === 'pals' ? 'on' : '', onclick: () => { if (st.busy) return; st.board = 'pals'; st.day = null; draw(); refresh(); } }, 'Pals'));
   setHeat(g && !st.board ? g.heat : 0);
-  const main = $('#main'), top = main.scrollTop;
+  const main = $('#main'), top = main.scrollTop, lists = $$('.offs, .tb', main).map(e => e.scrollTop), typing = document.activeElement && document.activeElement.id === 'palq' ? document.activeElement.selectionStart : null;
   const stale = r && st.mode === 'daily' && r.day !== st.S.day && g.phase === 'over';
   if (st.board) main.replaceChildren(boards());
   else if (!g || stale) main.replaceChildren(intro());
   else if (g.phase === 'over') main.replaceChildren(over(g, r));
   else main.replaceChildren(board(g));
-  main.scrollTop = top;
+  main.scrollTop = top; $$('.offs, .tb', main).forEach((e, i) => { e.scrollTop = lists[i] || 0; });
+  if (typing !== null && $('#palq')) { $('#palq').focus(); $('#palq').setSelectionRange(typing, typing); }
 }
 const best = f => st.S.past.filter(f).reduce((a, p) => Math.max(a, p.score), 0);
 const left = () => { const s = Math.max(0, st.S.left - (Date.now() - st.at) / 1000); return s >= 3600 ? Math.floor(s / 3600) + 'h ' + Math.floor(s % 3600 / 60) + 'm' : Math.ceil(s / 60) + 'm'; };
@@ -145,20 +146,38 @@ function place(day) {
   if (s.sent && s.sent.day === day) return s.sent.how === 'no' ? s.host + ' didn’t accept this run' : s.sent.how === 'in' ? 'On the board, outside the top 100' : 'On its way to ' + s.host;
   return '';
 }
+const KINDS = { mutual: ['Mutual', 'You’ve added each other'], requested: ['Requested', 'You’ve added them, they haven’t added you'], leech: ['Leeches', 'They’ve added you, you haven’t added them'] };
 function boards() {
-  const s = st.S, days = s.boards.map(b => b.day), all = [...new Set([s.day, ...days])].sort((a, b) => b - a), d = st.day ?? s.day, i = all.indexOf(d), b = boardOf(d);
+  const s = st.S, only = st.board === 'pals', days = s.boards.map(b => b.day), all = [...new Set([s.day, ...days])].sort((a, b) => b - a), d = st.day ?? s.day, i = all.indexOf(d), b = boardOf(d);
   const to = k => () => { st.day = all[k]; draw(); };
-  const table = (rows, best) => rows.length ? h('table', { class: 'logt bt' }, rows.map((r, n) => h('tr', { class: r.who === s.ship ? 'me' : '' }, h('td', null, n + 1), h('td', null, r.who), h('td', null, best ? 'Daily ' + r.day : r.end === 'won' ? 'stable' : (r.end === 'heat' ? 'heat death' : 'out') + ', cycle ' + r.cycle), h('td', null, num(r.score))))) : h('p', { class: 'k' }, 'No scores yet');
+  const table = (rows, best, none = 'No scores yet') => rows.length ? h('table', { class: 'logt bt' }, rows.map((r, n) => h('tr', { class: r.who === s.ship ? 'me' : '' }, h('td', null, n + 1), h('td', null, r.who), h('td', null, best ? 'Daily ' + r.day : r.end === 'won' ? 'stable' : (r.end === 'heat' ? 'heat death' : 'out') + ', cycle ' + r.cycle), h('td', null, num(r.score))))) : h('p', { class: 'k' }, none);
+  const dayBox = h('div', { class: 'tb' }), bestBox = h('div', { class: 'tb' });
+  const head = h('div', { class: 'bh' }, h('button', { class: 'ib', title: 'Earlier', disabled: i >= all.length - 1, onclick: to(i + 1) }, '‹'), h('h2', null, 'Daily ' + d), h('button', { class: 'ib', title: 'Later', disabled: i <= 0, onclick: to(i - 1) }, '›'), h('span', { class: 'grow' }), h('span', { class: 'k' }, d === s.day ? left() + ' left' : b && !only ? b.total + ' played' : ''));
+  const tables = [h('section', null, head, dayBox), h('section', null, h('div', { class: 'bh' }, h('h2', null, 'Best ever')), bestBox)];
+  if (!only) {
+    dayBox.append(table(b ? b.rows : [])); bestBox.append(table(s.best, true));
+    return h('div', { class: 'boards' }, tables, s.ranked ? h('div', { class: 'opt' }, h('button', { class: 'k', onclick: async e => { e.currentTarget.disabled = true; try { st.S = await api('show', { on: s.show !== 'on' }); } catch { } draw(); setTimeout(refresh, 1500); } }, (s.show === 'on' ? '▣' : '□') + ' Show ' + s.ship + ' on the board')) : null);
+  }
   // the Pals tab is the same board, with only them and us on it
-  const only = st.board === 'pals', ours = new Set([s.ship, ...(s.pals || [])]), pick = rows => only ? rows.filter(r => ours.has(r.who)) : rows;
-  if (only && !s.pals) return h('div', { class: 'fin' }, h('h1', null, 'Pals'), h('p', null, 'Install %pals from ~paldev and add your friends there. Their scores show up here.'));
-  const known = new Set([...s.boards.flatMap(b => b.rows), ...s.best].map(r => r.who)), off = only ? s.pals.filter(p => p !== s.ship && !known.has(p)) : [], sent = invited();
-  return h('div', { class: 'boards' },
-    h('section', null, h('div', { class: 'bh' }, h('button', { class: 'ib', title: 'Earlier', disabled: i >= all.length - 1, onclick: to(i + 1) }, '‹'), h('h2', null, 'Daily ' + d), h('button', { class: 'ib', title: 'Later', disabled: i <= 0, onclick: to(i - 1) }, '›'), h('span', { class: 'grow' }), h('span', { class: 'k' }, d === s.day ? left() + ' left' : b && !only ? b.total + ' played' : '')), table(pick(b ? b.rows : []))),
-    h('section', null, h('div', { class: 'bh' }, h('h2', null, 'Best ever')), table(pick(s.best), true)),
-    only ? h('section', { class: 'wide' }, h('div', { class: 'bh' }, h('h2', null, 'Not on the board')), !s.pals.length ? h('p', { class: 'k' }, 'No pals yet. Add some in %pals') : !off.length ? h('p', { class: 'k' }, 'All your pals are on it') :
-      h('div', { class: 'offs' }, off.map(p => h('div', { class: 'off' }, h('span', { title: p }, p), sent[p] ? h('span', { class: 'k' }, 'Invited ' + new Date(sent[p]).toLocaleDateString([], { month: 'short', day: 'numeric' })) : null, h('button', { class: 'btn', onclick: () => askInvite(p) }, sent[p] ? 'Again' : 'Invite'))))) : null,
-    s.ranked && !only ? h('div', { class: 'opt' }, h('button', { class: 'k', onclick: async e => { e.currentTarget.disabled = true; try { st.S = await api('show', { on: s.show !== 'on' }); } catch { } draw(); setTimeout(refresh, 1500); } }, (s.show === 'on' ? '▣' : '□') + ' Show ' + s.ship + ' on the board')) : null);
+  if (!s.pals) return h('div', { class: 'fin' }, h('h1', null, 'Pals'), h('p', null, 'Install %pals from ~paldev and add your friends there. Their scores show up here.'));
+  const names = Object.keys(s.pals).filter(p => p !== s.ship), known = new Set([...s.boards.flatMap(x => x.rows), ...s.best].map(r => r.who)), sent = invited(), rank = Object.keys(KINDS), count = k => names.filter(p => !k || s.pals[p] === k).length;
+  if (st.kind && !KINDS[st.kind]) st.kind = '';
+  const find = h('input', { id: 'palq', placeholder: 'Find a ship', value: st.q, spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', 'aria-label': 'Find a ship', oninput: () => { st.q = find.value; fill(); } });
+  const kind = h('select', { 'aria-label': 'Which pals', onchange: () => { st.kind = kind.value; mem.set('kind', st.kind); fill(); } }, [['', 'All pals'], ...rank.map(k => [k, KINDS[k][0]])].map(([k, t]) => h('option', { value: k, selected: k === st.kind }, `${t} (${count(k)})`)));
+  const list = h('div', { class: 'offs' }), many = h('span', { class: 'k' });
+  function fill() {
+    const q = st.q.trim().toLowerCase(), none = q || st.kind ? 'None here' : undefined, has = p => !q || p.includes(q), ok = p => (!st.kind || s.pals[p] === st.kind) && has(p), ours = r => r.who === s.ship ? !q || has(r.who) : s.pals[r.who] && ok(r.who);
+    dayBox.replaceChildren(table((b ? b.rows : []).filter(ours), false, none)); bestBox.replaceChildren(table(s.best.filter(ours), true, none));
+    // people we know best first, ones already asked last
+    const off = names.filter(p => !known.has(p) && ok(p)).sort((a, z) => !!sent[a] - !!sent[z] || rank.indexOf(s.pals[a]) - rank.indexOf(s.pals[z]) || a.length - z.length || (a < z ? -1 : 1));
+    const row = p => h('div', { class: 'off' }, h('span', { title: p }, p), h('span', { class: 'k', title: (KINDS[s.pals[p]] || [])[1] }, sent[p] ? 'Invited ' + new Date(sent[p]).toLocaleDateString([], { month: 'short', day: 'numeric' }) : s.pals[p] || 'not a pal'), h('button', { class: 'btn', onclick: () => askInvite(p) }, sent[p] ? 'Again' : 'Invite'));
+    // a whole name that isn't a pal can be asked too
+    const other = '~' + q.replace(/^~/, ''), extra = !off.length && /^~([a-z]{3}|[a-z]{6}(--?[a-z]{6})*)$/.test(other) && other !== s.ship && !s.pals[other] && !known.has(other) ? [other] : [];
+    many.textContent = off.length || '';
+    list.replaceChildren(...[...off, ...extra].map(row)); if (!off.length && !extra.length) list.append(h('p', { class: 'k' }, !names.length ? 'No pals yet. Add some in %pals' : q || st.kind ? 'None here' : 'All your pals are on the board'));
+  }
+  fill();
+  return h('div', { class: 'boards pals' }, h('div', { class: 'palf' }, find, kind), tables, h('section', { class: 'wide' }, h('div', { class: 'bh' }, h('h2', null, 'Not on the board'), h('span', { class: 'grow' }), many), list));
 }
 /* an invitation is an ordinary Tlon message from us, read and sent by hand */
 const invited = () => { try { return JSON.parse(mem.get('invited')) || {}; } catch { return {}; } };

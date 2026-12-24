@@ -114,7 +114,9 @@ main { flex: 1; min-width: 0; min-height: 0; overflow: auto; display: grid; plac
 .bt td:nth-child(3) { color: var(--dim); font-size: 11px; }
 .bt .me td { background: #22352a; }
 .boards .wide { grid-column: 1 / -1; }
-.offs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 4px 26px; }
+.offs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 2px 26px; }
+.palf { grid-column: 1 / -1; display: flex; gap: 8px; } .palf > * { font: inherit; height: 34px; color: var(--hi); background: var(--panel); border: 1px solid var(--line2); border-radius: 4px; padding: 0 10px; outline: none; } .palf > :focus { border-color: var(--text); } .palf input { flex: 1; min-width: 0; } .palf input::placeholder { color: var(--dim); }
+.pals .tb { max-height: 236px; } .pals .offs { max-height: 268px; } .pals .tb, .pals .offs { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line2) transparent; }
 .off { display: flex; align-items: center; gap: 10px; min-height: 36px; } .off > span:first-child { flex: 1; min-width: 0; color: var(--hi); overflow-wrap: anywhere; } .off .btn { flex: none; padding: 5px 12px; }
 .boards .opt { grid-column: 1 / -1; text-align: center; }
 button.k:hover { color: var(--hi); }
@@ -148,7 +150,7 @@ textarea { resize: none; font: inherit; color: var(--hi); background: var(--cell
   .codex, .boards { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 560px) {
-  #chat { width: 100%; border: 0; } textarea { font-size: 16px; } .sheet textarea { height: 270px; } #mark { display: none; }
+  #chat { width: 100%; border: 0; } textarea, .palf > * { font-size: 16px; } .sheet textarea { height: 270px; } #mark { display: none; }
   header { gap: 6px; padding: 0 8px; } .ib { width: 36px; height: 40px; } #modes button { padding: 8px 9px; }
   .dn { display: none; }
   .mach { padding: 6px; } .grid { gap: 4px; }
