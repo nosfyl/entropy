@@ -2,6 +2,10 @@
 
 *An exercise in deterministic fortune.*
 
+**Install:** `|install ~nosfyl %entropy` in your dojo, or search ~nosfyl in Landscape.
+
+![A run in its sixth cycle](docs/run.png)
+
 A slot-machine roguelike for Urbit. Each execution draws up to fifteen symbols from your pool onto the machine and pays energy; then one more symbol can join. Every five executions the cycle takes its due. Clear twelve cycles and you're stable.
 
 Entropy is the gamble. It climbs with every execution and multiplies everything you're paid, but it lets breaches in, and at 100 the run is over. `|pack` a symbol to cool down.
@@ -24,3 +28,5 @@ Entropy is the gamble. It climbs with every execution and multiplies everything 
 - `:entropy [%host ~nec]` points a dev ship at another host, itself included. It forgets the ship's daily
 - `:entropy [%forget ~sampel-palnet]`, on the host, takes a ship's scores off
 - If a change to the rules would make an old seed and moves play out differently, raise `version` in `lib/entropy.hoon`. Scores for a day begun under the old version are then refused, so update the host just before midnight UTC
+
+MIT. The fonts, Share Tech Mono and JetBrains Mono, are under the [OFL](desk/web/OFL.txt).
