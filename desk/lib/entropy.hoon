@@ -5,6 +5,8 @@
 ::
 /-  *entropy
 |%
+::  goes up whenever the same seed and moves would play out differently
+++  version  1
 ++  ships   `(list @tas)`~[%comet %moon %planet %star %galaxy]
 ++  codes   `(list @tas)`~[%hoon %nock %jet %desk %scry %pill %kelvin %loom]
 ++  common  `(list @tas)`~[%comet %moon %planet %packet %kelvin %pill]

@@ -10,7 +10,7 @@ const pic = (s, at) => h('span', { ...at, style: 'display:contents', html: glyph
 const num = n => String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const wait = ms => new Promise(r => setTimeout(r, ms)), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mem = { get: k => { try { return localStorage.getItem('entropy-' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('entropy-' + k, v); } catch { } } };
-const st = { mode: mem.get('mode') === 'free' ? 'free' : 'daily', busy: false, fast: false, S: null, shown: null };
+const st = { mode: mem.get('mode') === 'free' ? 'free' : 'daily', board: false, day: null, busy: false, fast: false, S: null, shown: null };
 
 async function api(path, body) {
   const r = await fetch('/apps/entropy/api/' + path, body ? { method: 'POST', body: JSON.stringify(body) } : {});
@@ -57,7 +57,7 @@ async function move(a, i) {
     const was = game(), r = await api('act', { mode: st.mode, a, i });
     st.S[st.mode] = r;
     if (a === 'exec') await play(was, r.game); else if (a === 'pick' || a === 'vane') blip(520, .08, 'triangle', .05); else if (a === 'pack') chord(300, 200); else blip(260, .05);
-    if (r.game.phase === 'over') { r.game.end === 'won' ? chord(262, 330, 392, 523, 659) : chord(196, 156, 117); st.S = await api('state'); if (a === 'exec') await wait(calm ? 0 : 900); }
+    if (r.game.phase === 'over') { setTimeout(refresh, 2500); r.game.end === 'won' ? chord(262, 330, 392, 523, 659) : chord(196, 156, 117); st.S = await api('state'); st.at = Date.now(); if (a === 'exec') await wait(calm ? 0 : 900); }
     else if (was.cycle !== r.game.cycle) chord(330, 440);
   } catch (e) { if (e) { say(e.message === 'Failed to fetch' ? 'No answer from your ship' : 'That didn’t go through', 'reloading'); try { st.S = await api('state'); } catch { } await wait(700); } }
   st.busy = false; draw();
@@ -110,11 +110,12 @@ async function count(e, a, b) { if (!e) return; if (calm || st.fast || a === b) 
 function draw() {
   if (!st.S) return;
   const g = game(), r = run();
-  $('#modes').replaceChildren(...[['daily', 'Daily ' + st.S.day], ['free', 'Free']].map(([m, t]) => h('button', { class: st.mode === m ? 'on' : '', onclick: () => { if (st.busy) return; st.mode = m; mem.set('mode', m); draw(); } }, t)));
-  setHeat(g ? g.heat : 0);
+  $('#modes').replaceChildren(...[['daily', ['Daily', h('span', { class: 'dn' }, ' ' + st.S.day)]], ['free', 'Free']].map(([m, t]) => h('button', { class: st.mode === m && !st.board ? 'on' : '', onclick: () => { if (st.busy) return; st.board = false; st.mode = m; mem.set('mode', m); draw(); } }, t)), h('button', { class: st.board ? 'on' : '', onclick: () => { if (st.busy) return; st.board = true; st.day = null; draw(); refresh(); } }, 'Board'));
+  setHeat(g && !st.board ? g.heat : 0);
   const main = $('#main'), top = main.scrollTop;
   const stale = r && st.mode === 'daily' && r.day !== st.S.day && g.phase === 'over';
-  if (!g || stale) main.replaceChildren(intro());
+  if (st.board) main.replaceChildren(boards());
+  else if (!g || stale) main.replaceChildren(intro());
   else if (g.phase === 'over') main.replaceChildren(over(g, r));
   else main.replaceChildren(board(g));
   main.scrollTop = top;
@@ -122,17 +123,47 @@ function draw() {
 const best = f => st.S.past.filter(f).reduce((a, p) => Math.max(a, p.score), 0);
 const left = () => { const s = Math.max(0, st.S.left - (Date.now() - st.at) / 1000); return s >= 3600 ? Math.floor(s / 3600) + 'h ' + Math.floor(s % 3600 / 60) + 'm' : Math.ceil(s / 60) + 'm'; };
 function intro() {
-  const d = st.mode === 'daily';
+  const d = st.mode === 'daily', why = d && st.S.ready !== 'yes' ? st.S.ready : null;
   return h('div', { class: 'fin intro' }, h('div', { html: glyph('galaxy').replace('<svg', '<svg class="logo"') }), h('h1', null, d ? 'Daily ' + st.S.day : 'Free run'),
-    h('p', null, d ? 'The same machine for every ship today. One attempt.' : 'A new seed each time.'), h('button', { class: 'exec', onclick: () => begin(st.mode) }, 'BOOT'));
+    h('p', null, why === 'update' ? 'Today’s machine needs a newer %entropy.' : why ? `Waiting for ${st.S.host} to send today’s machine.` : d ? 'The same machine for every ship today. One attempt.' : 'A new seed each time.'),
+    h('button', { class: 'exec', disabled: !!why, onclick: () => d && st.S.show === 'ask' && st.S.ranked ? ask() : begin(st.mode) }, 'BOOT'),
+    d && boardOf(st.S.day) ? h('button', { class: 'k', onclick: () => { st.board = true; st.day = null; draw(); } }, boardOf(st.S.day).total + ' played today') : null);
 }
+/* once: the board shows your name */
+function ask() {
+  const go = async on => { closePop(); try { st.S = await api('show', { on }); } catch { } begin('daily'); };
+  openPop(h('div', { class: 'sheet mid', style: 'max-width:420px' }, h('h2', null, 'The board'), h('p', { style: 'margin:0 0 14px' }, `Daily scores go on a board that every ship can see, under your name, ${st.S.ship}.`),
+    h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => go(false) }, 'Leave me off'), h('button', { class: 'btn pri', onclick: () => go(true) }, 'Put me on it'))));
+}
+const boardOf = d => st.S.boards.find(b => b.day === d);
+const nth = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+function place(day) {
+  const s = st.S; if (!s.ranked) return 'Moons and comets play unranked';
+  if (s.show !== 'on') return 'You’re off the board';
+  const b = boardOf(day), i = b ? b.rows.findIndex(r => r.who === s.ship) : -1;
+  if (i >= 0) return `${nth(i + 1)} of ${b.total} so far`;
+  if (s.sent && s.sent.day === day) return s.sent.how === 'no' ? s.host + ' didn’t accept this run' : s.sent.how === 'in' ? 'On the board, outside the top 100' : 'On its way to ' + s.host;
+  return '';
+}
+function boards() {
+  const s = st.S, days = s.boards.map(b => b.day), all = [...new Set([s.day, ...days])].sort((a, b) => b - a), d = st.day ?? s.day, i = all.indexOf(d), b = boardOf(d);
+  const to = k => () => { st.day = all[k]; draw(); };
+  const table = (rows, best) => rows.length ? h('table', { class: 'logt bt' }, rows.map((r, n) => h('tr', { class: r.who === s.ship ? 'me' : '' }, h('td', null, n + 1), h('td', null, r.who), h('td', null, best ? 'Daily ' + r.day : r.end === 'won' ? 'stable' : (r.end === 'heat' ? 'heat death' : 'out') + ', cycle ' + r.cycle), h('td', null, num(r.score))))) : h('p', { class: 'k' }, 'No scores yet');
+  return h('div', { class: 'boards' },
+    h('section', null, h('div', { class: 'bh' }, h('button', { class: 'ib', title: 'Earlier', disabled: i >= all.length - 1, onclick: to(i + 1) }, '‹'), h('h2', null, 'Daily ' + d), h('button', { class: 'ib', title: 'Later', disabled: i <= 0, onclick: to(i - 1) }, '›'), h('span', { class: 'grow' }), h('span', { class: 'k' }, d === s.day ? left() + ' left' : b ? b.total + ' played' : '')), table(b ? b.rows : [])),
+    h('section', null, h('div', { class: 'bh' }, h('h2', null, 'Best ever')), table(s.best, true)),
+    s.ranked ? h('div', { class: 'opt' }, h('button', { class: 'k', onclick: async e => { e.currentTarget.disabled = true; try { st.S = await api('show', { on: s.show !== 'on' }); } catch { } draw(); setTimeout(refresh, 1500); } }, (s.show === 'on' ? '▣' : '□') + ' Show ' + s.ship + ' on the board')) : null);
+}
+/* the board moves while you look at it */
+async function refresh() { if (st.busy || document.hidden || !st.S || !$('#pop').hidden) return; const g = game(); if (!st.board && g && g.phase !== 'over') return; try { const s = await api('state'); if (st.busy) return; const was = JSON.stringify([st.S.boards, st.S.best, st.S.sent, st.S.ready, st.S.day, st.S.show]); st.S = s; st.at = Date.now(); if (was !== JSON.stringify([s.boards, s.best, s.sent, s.ready, s.day, s.show])) draw(); } catch { } }
+setInterval(refresh, 15000);
 function over(g, r) {
   const won = g.end === 'won', d = st.mode === 'daily', b = best(p => d ? p.day != null : p.day == null);
   return h('div', { class: 'fin' }, h('h1', null, won ? 'Stable' : g.end === 'heat' ? 'Heat death' : 'Out of energy'),
     h('p', null, won ? 'Twelve cycles. The machine will remember you.' : g.end === 'heat' ? 'Entropy reached 100 in cycle ' + g.cycle + '.' : `Cycle ${g.cycle} needed ${num(g.due)}. You had ${num(g.energy)}.`),
     h('div', null, h('div', { class: 'big' }, num(g.score)), h('div', { class: 'k' }, g.score >= b && b ? 'your best' + (d ? ' daily' : '') : 'energy made · best ' + num(b))),
     h('div', { class: 'pool' }, pool(g)),
-    d ? h('p', { class: 'k' }, 'Next daily in ' + left()) : null,
+    d ? h('button', { class: 'k', onclick: () => { st.board = true; st.day = r.day; draw(); } }, [place(r.day), 'next daily in ' + left()].filter(Boolean).join(' · ')) : null,
     h('div', { class: 'row' }, d ? h('button', { class: 'btn', onclick: () => { st.mode = 'free'; draw(); } }, 'Free run') : null, d ? null : h('button', { class: 'btn pri', onclick: () => begin('free') }, 'Boot again'), h('button', { class: 'btn', onclick: () => share(g, r) }, 'Copy result')));
 }
 async function share(g, r) {
@@ -188,7 +219,7 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape') return closePop();
   if (!$('#pop').hidden || e.repeat) return;
   const g = game(); if (st.busy) { if (e.key === ' ') { e.preventDefault(); st.fast = true; } return; }
-  if (!g || g.phase === 'over') return;
+  if (st.board || !g || g.phase === 'over') return;
   const n = +e.key - 1;
   if (g.phase === 'run' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); move('exec'); }
   else if (g.phase === 'offer') { if (n >= 0 && n < g.offer.length) move('pick', n); else if (e.key === 's') move('skip'); else if (e.key === 'r' && g.energy >= g.rollCost) move('roll'); else if (e.key === ' ') e.preventDefault(); }

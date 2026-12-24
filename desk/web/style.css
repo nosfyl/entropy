@@ -13,7 +13,7 @@ button:disabled { cursor: default; opacity: .4; }
 header { display: flex; align-items: center; gap: 14px; padding: 0 14px; height: 44px; flex: none; border-bottom: 1px solid var(--line); }
 #mark { font: 19px tech; color: var(--hi); letter-spacing: .02em; }
 #modes { display: flex; gap: 2px; }
-#modes button { padding: 5px 11px; color: var(--dim); border-radius: 3px; }
+#modes button { white-space: nowrap; padding: 5px 11px; color: var(--dim); border-radius: 3px; }
 #modes button.on { color: var(--hi); background: #1a221c; }
 .ib { width: 30px; height: 30px; color: var(--dim); font-size: 16px; display: grid; place-items: center; }
 .ib:hover { color: var(--hi); }
@@ -103,6 +103,17 @@ main { flex: 1; min-height: 0; overflow: auto; display: grid; place-items: cente
 .logt { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .logt td { padding: 5px 8px 5px 0; border-bottom: 1px solid var(--line); }
 .logt td:last-child { text-align: right; color: var(--hi); font: 16px tech; padding-right: 0; }
+.boards { width: 100%; max-width: 900px; align-self: start; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.boards section { background: var(--panel); border: 1px solid var(--line2); border-radius: 4px; padding: 12px 16px 16px; min-width: 0; align-self: start; }
+.bh { display: flex; align-items: center; gap: 6px; height: 34px; margin-bottom: 6px; }
+.bh h2 { font: 21px tech; color: var(--hi); margin: 0; }
+.bh .ib { font-size: 20px; }
+.bt td:first-child { width: 28px; color: var(--dim); }
+.bt td:nth-child(2) { color: var(--hi); overflow-wrap: anywhere; }
+.bt td:nth-child(3) { color: var(--dim); font-size: 11px; }
+.bt .me td { background: #22352a; }
+.boards .opt { grid-column: 1 / -1; text-align: center; }
+button.k:hover { color: var(--hi); }
 .shake { animation: shake .3s; }
 @keyframes shake { 25% { transform: translate(-5px, 2px); } 50% { transform: translate(4px, -3px); } 75% { transform: translate(-3px, -1px); } }
 
@@ -114,10 +125,11 @@ main { flex: 1; min-height: 0; overflow: auto; display: grid; place-items: cente
   .big { font-size: 25px; } .big small { font-size: 14px; }
   .heat .x { font-size: 14px; }
   .pool { grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); }
-  .codex { grid-template-columns: 1fr; }
+  .codex, .boards { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 560px) {
   header { gap: 6px; padding: 0 8px; } .ib { width: 36px; height: 40px; } #modes button { padding: 8px 9px; }
+  .dn { display: none; }
   .mach { padding: 6px; } .grid { gap: 4px; }
   .card { grid-template-columns: 1fr; padding: 7px; min-height: 112px; } .card svg { width: 26px; height: 26px; grid-row: auto; }
   .btn { padding: 11px 8px; }

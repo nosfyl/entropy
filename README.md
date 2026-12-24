@@ -9,6 +9,7 @@ Entropy is the gamble. It climbs with every execution and multiplies everything 
 - **18 symbols** that work on their neighbours, **12 vanes** as run-long modifiers, **8 events** between cycles
 - **Constellations**: three or more alike in a line pay double, four ×4, five ×8
 - **Daily run**: the same seed for every ship, one attempt a day. **Free runs** any time
+- **One board**: ~nosfyl picks each day's machine and keeps the scores. It's sent your moves, not your score, and plays them itself. Planets, stars and galaxies are ranked; moons and comets can play
 - The ship runs the game. A run is only a seed and a list of moves, so it can be replayed exactly
 
 ## Working on it
@@ -17,3 +18,9 @@ Entropy is the gamble. It climbs with every execution and multiplies everything 
 - `tools/engine.mjs`: the same rules in JavaScript. `node tools/sim.mjs` plays thousands of runs with three bots, for balance
 - `node tools/parity.mjs <url> <cookie>`: checks the two against each other, move for move. Change both together
 - `./dev.sh`: push to the dev ship
+
+## The board's host
+
+- `:entropy [%host ~nec]` points a dev ship at another host, itself included. It forgets the ship's daily
+- `:entropy [%forget ~sampel-palnet]`, on the host, takes a ship's scores off
+- If a change to the rules would make an old seed and moves play out differently, raise `version` in `lib/entropy.hoon`. Scores for a day begun under the old version are then refused, so update the host just before midnight UTC

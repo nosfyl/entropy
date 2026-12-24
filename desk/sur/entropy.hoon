@@ -49,4 +49,21 @@
 ::  moves: newest first
 +$  run   [seed=@ud day=(unit @ud) began=@da moves=(list move) =game]
 +$  past  [seed=@ud day=(unit @ud) at=@da score=@ud cycle=@ud end=ending moves=(list move)]
+::
+::  the board. one ship, the host, picks each day's seed and keeps the scores
+::
++$  today  [day=@ud seed=@ud ver=@ud]
++$  row    [who=ship day=@ud score=@ud cycle=@ud end=ending at=@da]
+::  to the host. moves: oldest first
++$  ask
+  $%  [%score day=@ud ver=@ud moves=(list move)]
+      [%hide ~]
+      [%show ~]
+  ==
+::  from the host, on /v1/daily. total: how many played; rows: the best of them
++$  tell
+  $%  [%day =today]
+      [%board day=@ud total=@ud rows=(list row)]
+      [%best rows=(list row)]
+  ==
 --
