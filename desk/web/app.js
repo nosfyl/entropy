@@ -139,7 +139,7 @@ const boardOf = d => st.S.boards.find(b => b.day === d);
 const nth = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 function place(day) {
   const s = st.S; if (!s.ranked) return 'Moons and comets play unranked';
-  if (s.show !== 'on') return 'You’re off the board';
+  if (s.show !== 'on') return 'Not on the board';
   const b = boardOf(day), i = b ? b.rows.findIndex(r => r.who === s.ship) : -1;
   if (i >= 0) return `${nth(i + 1)} of ${b.total} so far`;
   if (s.sent && s.sent.day === day) return s.sent.how === 'no' ? s.host + ' didn’t accept this run' : s.sent.how === 'in' ? 'On the board, outside the top 100' : 'On its way to ' + s.host;
@@ -182,13 +182,18 @@ function over(g, r) {
     h('div', null, h('div', { class: 'big' }, num(g.score)), h('div', { class: 'k' }, g.score >= b && b ? 'your best' + (d ? ' daily' : '') : 'energy made · best ' + num(b))),
     h('div', { class: 'pool' }, pool(g)),
     d ? h('button', { class: 'k', onclick: () => { st.board = true; st.day = r.day; draw(); } }, [place(r.day), 'next daily in ' + left()].filter(Boolean).join(' · ')) : null,
-    h('div', { class: 'row' }, d ? h('button', { class: 'btn', onclick: () => { st.mode = 'free'; draw(); } }, 'Free run') : null, d ? null : h('button', { class: 'btn pri', onclick: () => begin('free') }, 'Boot again'), h('button', { class: 'btn', onclick: () => share(g, r) }, 'Copy result')));
+    d && st.S.ranked && st.S.show !== 'on' ? h('button', { class: 'btn pri', style: 'width:100%;margin-bottom:8px', onclick: e => joinBoard(e.currentTarget) }, 'Put it on the board as ' + st.S.ship) : null,
+    h('div', { class: 'row' }, d ? h('button', { class: 'btn', onclick: () => { st.mode = 'free'; draw(); } }, 'Free run') : null, d ? null : h('button', { class: 'btn pri', onclick: () => begin('free') }, 'Boot again'), h('button', { class: 'btn', disabled: posted().includes(runKey(r)), onclick: e => postScore(g, r, e.currentTarget) }, posted().includes(runKey(r)) ? 'Posted' : 'Post score')));
 }
-async function share(g, r) {
-  const w = g.end === 'won', t = `%entropy ${r.day != null ? 'daily ' + r.day : 'free run'}\n${'▮'.repeat(w ? 12 : g.cycle - 1)}${'▯'.repeat(w ? 0 : 13 - g.cycle)} ${w ? 'stable' : g.end === 'heat' ? 'heat death' : 'out of energy'}\n${num(g.score)} energy, ${RANKS[g.rank]}`;
-  try { await navigator.clipboard.writeText(t); } catch { const a = h('textarea', null, t); document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); }
-  const b = $$('.fin .btn').pop(); b.textContent = 'Copied';
+const result = (g, r) => { const w = g.end === 'won'; return `%entropy ${r.day != null ? 'daily ' + r.day : 'free run'}\n${'▮'.repeat(w ? 12 : g.cycle - 1)}${'▯'.repeat(w ? 0 : 13 - g.cycle)} ${w ? 'stable' : g.end === 'heat' ? 'heat death' : 'out of energy'}\n${num(g.score)} energy, ${RANKS[g.rank]}`; };
+/* into the game's chat, as an ordinary message from us. once a run */
+const runKey = r => [r.day, r.seed, r.game.score].join('-'), posted = () => { try { return JSON.parse(mem.get('posted')) || []; } catch { return []; } };
+async function postScore(g, r, b) {
+  if (!CHAT.ready()) { CHAT.open(); return; } // joining comes first
+  b.disabled = true; b.textContent = 'Posting…';
+  try { await CHAT.say(result(g, r)); mem.set('posted', JSON.stringify([runKey(r), ...posted()].slice(0, 30))); b.textContent = 'Posted'; } catch { b.disabled = false; b.textContent = 'Not posted. Again?'; }
 }
+async function joinBoard(b) { b.disabled = true; try { st.S = await api('show', { on: true }); } catch { } draw(); setTimeout(refresh, 1200); setTimeout(refresh, 4000); }
 const stack = p => { const m = new Map(); for (const x of p) { const k = x.sym === 'desk' ? 'desk' + x.n : x.sym; (m.get(k) || m.set(k, []).get(k)).push(x); } const o = Object.keys(SYMS); return [...m.values()].sort((a, b) => o.indexOf(a[0].sym) - o.indexOf(b[0].sym)); };
 const pool = g => stack(g.pool).map(l => h('button', { class: 'sym-' + l[0].sym, title: SYMS[l[0].sym][0] + (l.length > 1 ? ' × ' + l.length : ''), onclick: e => symPop(l, g, e.currentTarget) }, pic(l[0].sym), l.length > 1 ? h('span', null, l.length) : null));
 function board(g) {

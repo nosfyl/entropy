@@ -115,11 +115,15 @@ const CHAT = (() => {
     }
     state = 'out'; trouble = asked ? 'No answer from ~nosfyl yet. Try again in a bit' : 'Tlon isn’t answering. Is it installed?'; show();
   }
+  async function say(s) {
+    const m = { who: me(), sent: Date.now(), content: write(s), replies: 0 }; sending.push(m); tick = 0; show();
+    try { await poke('channels', 'channel-action-2', { channel: { nest: NEST, action: { post: { add: { content: m.content, sent: m.sent, kind: '/chat', author: m.who, blob: null, meta: null } } } } }); fetchSoon(); }
+    catch (e) { if (!sending.includes(m)) return; sending = sending.filter(x => x !== m); show(); throw e; } // gone from the list: it did arrive
+  }
   async function send() {
     const s = text.value.trim(); if (!s || state !== 'in') return;
-    const m = { who: me(), sent: Date.now(), content: write(s), replies: 0 }; sending.push(m); text.value = ''; size(); note.textContent = ''; tick = 0; show();
-    try { await poke('channels', 'channel-action-2', { channel: { nest: NEST, action: { post: { add: { content: m.content, sent: m.sent, kind: '/chat', author: m.who, blob: null, meta: null } } } } }); fetchSoon(); }
-    catch { if (!sending.includes(m)) return; sending = sending.filter(x => x !== m); if (!text.value) { text.value = s; size(); } note.textContent = 'Not sent'; show(); }
+    text.value = ''; size(); note.textContent = '';
+    try { await say(s); } catch { if (!text.value) { text.value = s; size(); } note.textContent = 'Not sent'; }
   }
   const size = () => { text.style.height = 'auto'; text.style.height = Math.min(120, text.scrollHeight + 2) + 'px'; };
   text.oninput = size;
@@ -133,6 +137,7 @@ const CHAT = (() => {
   btn.onclick = () => toggle(!open);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && state === 'in') fetchSoon(); });
   return {
+    say, ready: () => state === 'in', open: () => { if (!open) toggle(true); },
     dm(to, s) {
       const ms = Date.now(), ud = String(170141184475152167957503069145530368000n + BigInt(ms) * 18446744073709551616n / 1000n).replace(/\B(?=(\d{3})+$)/g, '.');
       const content = [...write(s), { block: { cite: { desk: { flag: '~nosfyl/entropy', where: '/' } } } }];

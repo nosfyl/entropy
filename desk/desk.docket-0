@@ -2,7 +2,7 @@
     info+'A slot-machine roguelike set in the address space. Run the machine, build your network, and do not let it overheat.'
     color+0x10.1411
     image+'https://raw.githubusercontent.com/nosfyl/entropy/main/desk/web/icon.svg'
-    version+[0 1 1]
+    version+[0 1 2]
     website+'https://github.com/nosfyl/entropy'
     license+'MIT'
     base+'entropy'
