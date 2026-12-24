@@ -1,0 +1,10 @@
+:~  title+'Entropy'
+    info+'A slot-machine roguelike set in the address space. Run the machine, build your network, and do not let it overheat.'
+    color+0x10.1411
+    image+'/apps/entropy/icon.svg'
+    version+[0 1 0]
+    website+'https://github.com/nosfyl'
+    license+'MIT'
+    base+'entropy'
+    site+/apps/entropy
+==

@@ -1,0 +1,10 @@
+
+random: 1600 runs, short 65%, heat 35%, heat at end 53, score median 1679 top 12528
+ died in cycle 0 0 1 14 28 27 19 8 3 1 0 0 | energy/due when cleared 1.8 2.3 2.2 2.0 1.8 1.7 1.6 1.5 1.5 1.4 1.5 -
+
+casual: 1600 runs, short 76%, won 24%, heat at end 54, score median 4922 top 26128
+ died in cycle 0 0 0 4 7 7 11 10 13 9 9 5 | energy/due when cleared 1.8 2.5 2.6 2.7 2.5 2.5 2.3 2.4 2.3 2.4 2.4 -
+
+keen: 200 runs, short 93%, won 7%, heat at end 34, score median 4180 top 21789
+ died in cycle 0 0 0 1 5 9 21 13 25 9 9 3 | energy/due when cleared 2.0 3.0 3.1 3.0 2.5 2.3 2.1 1.9 2.1 2.1 2.7 -
+ won with vane jael 17, ford 7, eyre 14, dill 6, khan 10, ames 9, behn 12, clay 10, lick 6, arvo 9, iris 5, gall 22
