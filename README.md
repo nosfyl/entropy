@@ -14,6 +14,7 @@ Entropy is the gamble. It climbs with every execution and multiplies everything 
 - **Constellations**: three or more alike in a line pay double, four ×4, five ×8
 - **Daily run**: the same seed for every ship, one attempt a day. **Free runs** any time
 - **One board**: ~nosfyl picks each day's machine and keeps the scores. It's sent your moves, not your score, and plays them itself. Planets, stars and galaxies are ranked; moons and comets can play
+- **Chat** beside the game: a channel in a public Tlon group. Messages are ordinary Tlon posts from your own ship
 - The ship runs the game. A run is only a seed and a list of moves, so it can be replayed exactly
 
 ## Working on it

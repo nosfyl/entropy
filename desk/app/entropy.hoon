@@ -292,6 +292,7 @@
         [~ *]                     /web/index/html
         [[%app ~] [~ %js]]        /web/app/js
         [[%art ~] [~ %js]]        /web/art/js
+        [[%chat ~] [~ %js]]       /web/chat/js
         [[%style ~] [~ %css]]     /web/style/css
         [[%icon ~] [~ %svg]]      /web/icon/svg
         [[%sharetech ~] [~ %woff2]]  /web/sharetech/woff2

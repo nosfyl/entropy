@@ -18,7 +18,8 @@ header { display: flex; align-items: center; gap: 14px; padding: 0 14px; height:
 .ib { width: 30px; height: 30px; color: var(--dim); font-size: 16px; display: grid; place-items: center; }
 .ib:hover { color: var(--hi); }
 .ib svg { width: 17px; height: 17px; }
-main { flex: 1; min-height: 0; overflow: auto; display: grid; place-items: center; padding: 14px; }
+#stage { flex: 1; min-height: 0; display: flex; position: relative; }
+main { flex: 1; min-width: 0; min-height: 0; overflow: auto; display: grid; place-items: center; padding: 14px; }
 
 .board { width: 100%; max-width: 1060px; display: grid; grid-template-columns: 168px minmax(0, 560px) 210px; justify-content: center; gap: 22px; align-items: start; }
 .side { display: flex; flex-direction: column; gap: 18px; }
@@ -117,6 +118,20 @@ button.k:hover { color: var(--hi); }
 .shake { animation: shake .3s; }
 @keyframes shake { 25% { transform: translate(-5px, 2px); } 50% { transform: translate(4px, -3px); } 75% { transform: translate(-3px, -1px); } }
 
+#talk { position: relative; } #talk.on { color: var(--hi); }
+#talk.new::after { content: ''; position: absolute; right: 4px; top: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--hi); }
+#chat { width: 300px; flex: none; display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-left: 1px solid var(--line2); }
+#chat .bh { margin: 0; padding: 0 6px 0 14px; height: 42px; flex: none; }
+.msgs { flex: 1; min-height: 0; overflow-y: auto; padding: 0 14px 8px; overflow-wrap: anywhere; scrollbar-width: thin; scrollbar-color: var(--line2) transparent; }
+.msg { font-size: 12.5px; padding-top: 2px; } .msg.going { opacity: .5; }
+.by { display: flex; align-items: baseline; gap: 8px; margin-top: 9px; }
+.by b { font: 15px tech; color: var(--dim); } .mine .by b { color: var(--hi); } .by time { font: 11px tech; color: var(--dim); margin-left: auto; white-space: nowrap; }
+.msg a { color: var(--hi); } .msg em { font-style: normal; color: var(--hi); } .msg code { background: var(--cell); padding: 0 3px; white-space: pre-wrap; } .msg blockquote { margin: 2px 0; padding-left: 8px; border-left: 2px solid var(--line2); }
+.msgs .more { display: block; margin: 4px auto; } .cjoin { text-align: center; margin-top: 30px; } .cjoin .btn { width: 100%; }
+.cnote { padding: 0 14px; } .cin { display: flex; gap: 6px; padding: 8px; border-top: 1px solid var(--line); } .cin .btn { flex: none; width: 38px; }
+.cin textarea { flex: 1; min-width: 0; scrollbar-width: none; resize: none; font: inherit; color: var(--hi); background: var(--cell); border: 1px solid var(--line2); border-radius: 2px; padding: 7px 9px; outline: none; } .cin textarea:focus { border-color: var(--text); }
+#chat.out .cin { display: none; }
+@media (max-width: 1180px) { #chat { position: absolute; inset: 0 0 0 auto; width: min(340px, 100%); z-index: 3; } }
 @media (max-width: 900px) {
   main { place-items: start center; padding: 10px; }
   .board { grid-template-columns: minmax(0, 560px); gap: 12px; }
@@ -128,6 +143,7 @@ button.k:hover { color: var(--hi); }
   .codex, .boards { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 560px) {
+  #chat { width: 100%; border: 0; } .cin textarea { font-size: 16px; }
   header { gap: 6px; padding: 0 8px; } .ib { width: 36px; height: 40px; } #modes button { padding: 8px 9px; }
   .dn { display: none; }
   .mach { padding: 6px; } .grid { gap: 4px; }

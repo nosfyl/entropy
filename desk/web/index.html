@@ -14,13 +14,18 @@
   <b id="mark">%entropy</b>
   <nav id="modes"></nav>
   <span class="grow"></span>
+  <button id="talk" class="ib" title="Chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
   <button id="log" class="ib" title="Past runs">≡</button>
   <button id="codex" class="ib" title="Symbols">?</button>
   <button id="mute" class="ib" title="Sound"></button>
 </header>
-<main id="main"></main>
+<div id="stage">
+  <main id="main"></main>
+  <aside id="chat" hidden></aside>
+</div>
 <div id="pop" hidden></div>
 <script src="/apps/entropy/art.js"></script>
 <script src="/apps/entropy/app.js"></script>
+<script src="/apps/entropy/chat.js"></script>
 </body>
 </html>

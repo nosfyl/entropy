@@ -216,7 +216,8 @@ function drawMute() { $('#mute').innerHTML = `<svg viewBox="0 0 24 24"><path d="
 $('#mute').onclick = () => { muted = !muted; mem.set('mute', muted ? '1' : ''); drawMute(); blip(440); };
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key === 'Escape') return closePop();
+  if (e.key === 'Escape') return $('#pop').hidden ? CHAT.esc() : closePop();
+  if (e.target.closest && e.target.closest('#chat')) return; // typing, not playing
   if (!$('#pop').hidden || e.repeat) return;
   const g = game(); if (st.busy) { if (e.key === ' ') { e.preventDefault(); st.fast = true; } return; }
   if (st.board || !g || g.phase === 'over') return;
@@ -229,8 +230,8 @@ addEventListener('keydown', e => {
 addEventListener('click', () => { if (st.busy) st.fast = true; }, true);
 async function load() {
   try { st.S = await api('state'); st.at = Date.now(); } catch { $('#main').replaceChildren(h('div', { class: 'fin' }, h('p', null, 'No answer from your ship.'), h('button', { class: 'btn', onclick: load }, 'Try again'))); return; }
-  draw();
+  draw(); CHAT.start();
   if (!mem.get('seen')) { mem.set('seen', '1'); openPop(h('div', { class: 'sheet mid', style: 'max-width:440px' }, h('h2', null, 'An exercise in deterministic fortune'), RULES.map(t => h('p', { style: 'margin:0 0 9px' }, t)), h('button', { class: 'btn pri', style: 'width:100%;margin-top:6px', onclick: closePop }, 'Understood'))); }
 }
 document.addEventListener('visibilitychange', async () => { if (document.hidden || st.busy || !st.S) return; try { const s = await api('state'); if (!st.busy) { st.S = s; st.at = Date.now(); draw(); } } catch { } });
-drawMute(); lay(); requestAnimationFrame(paint); load();
+drawMute(); lay(); requestAnimationFrame(paint); addEventListener('DOMContentLoaded', load); // once chat.js is in
