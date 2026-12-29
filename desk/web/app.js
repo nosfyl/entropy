@@ -37,8 +37,9 @@ function lay() {
 }
 let drawn = 0;
 function paint(t) {
-  if (!calm || drawn < 2) requestAnimationFrame(paint);
-  if (t - drawn < 40 && !calm) return; drawn = t || 1;
+  if (t - drawn < 40 && !calm) return requestAnimationFrame(paint);
+  if (calm) { if (drawn < 2) requestAnimationFrame(paint); } else setTimeout(() => requestAnimationFrame(paint), 36); // sleep between two drawings
+  drawn = t || 1;
   heat += (aim - heat) * (calm ? 1 : .06); const k = heat / 100, far = k * k * 130;
   cx.clearRect(0, 0, innerWidth, innerHeight); cx.fillStyle = tint(k);
   for (const [x, y, a, b, m] of dots) { const s = t / 1000 * (.15 + k * 1.6) * m; cx.globalAlpha = .2 + .3 * k * m; const r = .9 + k * m; cx.fillRect(x + Math.cos(a + s) * far * m, y + Math.sin(b + s * .8) * far * m, r, r); }

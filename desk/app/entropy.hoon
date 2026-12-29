@@ -17,7 +17,7 @@
 ::    for development, any ship can be the host:       :entropy [%host ~nec]
 ::
 /-  *entropy
-/+  default-agent, dbug, server, rules=entropy
+/+  default-agent, dbug, server, fresh, rules=entropy
 |%
 +$  versioned-state  $%(state-0 state-1)
 +$  state-0
@@ -278,7 +278,9 @@
 ++  handle
   |=  [eyre-id=@ta req=inbound-request:eyre]
   ^-  (quip card state-1)
-  =/  give  (cury give-simple-payload:app:server eyre-id)
+  =/  give
+    |=  p=simple-payload:http
+    (give-simple-payload:app:server eyre-id (~(send fresh bowl req) p))
   =/  rl    (parse-request-line:server url.request.req)
   =/  site=(list @t)  ?.(?=([%apps %entropy *] site.rl) ~ t.t.site.rl)
   =*  method  method.request.req
