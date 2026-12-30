@@ -283,6 +283,7 @@
     (give-simple-payload:app:server eyre-id (~(send fresh bowl req) p))
   =/  rl    (parse-request-line:server url.request.req)
   =/  site=(list @t)  ?.(?=([%apps %entropy *] site.rl) ~ t.t.site.rl)
+  =?  site  ?=([%$ ~] site)  ~  ::  /apps/entropy/ is the front page too (Glurff asks for it)
   =*  method  method.request.req
   ?.  authenticated.req
     ?:  ?=([%api *] site)  [(give (fail 403 'login required')) state]
